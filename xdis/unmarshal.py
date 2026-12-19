@@ -143,7 +143,13 @@ def compat_str(s: str | bytes) -> str | bytes:
     This handles working with strings between Python2 and Python3.
     """
     if isinstance(s, bytes):
-        return s.decode("utf-8", errors="ignore")
+        # Text that is valid UTF-8 decodes; anything else (a Python 2 byte
+        # string holding binary data, say) stays bytes rather than silently
+        # losing the bytes that do not decode.
+        try:
+            return s.decode("utf-8")
+        except UnicodeDecodeError:
+            return s
     elif not isinstance(s, str):
         return str(s)
     else:
@@ -675,8 +681,9 @@ class VersionIndependentUnmarshaller:
                 co_varnames = ()
 
             if self.version_triple >= (2, 0):
-                co_cellvars = self.r_object(bytes_for_s=bytes_for_s)
+                # marshal writes co_freevars before co_cellvars
                 co_freevars = self.r_object(bytes_for_s=bytes_for_s)
+                co_cellvars = self.r_object(bytes_for_s=bytes_for_s)
 
             co_filename = self.r_object(bytes_for_s=bytes_for_s)
             co_name = self.r_object(bytes_for_s=bytes_for_s)

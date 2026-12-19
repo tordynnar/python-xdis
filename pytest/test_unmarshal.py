@@ -37,7 +37,9 @@ def test_python2_interned_bytes_match_ordinary_strings(version, value):
 @pytest.mark.parametrize("version", ("2.4", "2.7"))
 @pytest.mark.parametrize("first_bytes", (False, True))
 @pytest.mark.parametrize(
-    "raw, text", ((b"shared_value", "shared_value"), (b"\xffA\x80", "A"))
+    # Bytes that are not UTF-8 stay bytes even when read as text: decoding
+    # them would lose data.
+    "raw, text", ((b"shared_value", "shared_value"), (b"\xffA\x80", b"\xffA\x80"))
 )
 def test_python2_references_preserve_both_representations(
     version, first_bytes, raw, text
